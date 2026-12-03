@@ -20,71 +20,49 @@
  * when linking a compatible assembly implementation.
  */
 
-typedef void (*DistanceKernel)(
-    size_t vector_length, const float *x1, const float *x2,
-    const float *y1, const float *y2, float *distances
-);
-
-static bool check_distances(
-    const char *case_name, size_t count, const float *actual, const float *expected
-) {
-    VerificationResult result = compare_distances(count, expected, actual);
-    if (result.mismatch_count > 0) {
+static void report_mismatch(const char *case_name, const VerificationResult *result) {
+    if (result->mismatch_count > 0) {
         fprintf(stderr, "%s[%zu]: expected %.9g, got %.9g\n",
-                case_name, result.first_mismatch_index, result.first_expected, result.first_actual);
+                case_name, result->first_mismatch_index, result->first_expected,
+                result->first_actual);
     }
-    return result.is_correct;
-}
-
-static bool test_official_example(DistanceKernel kernel) {
-    const float x1[] = {1.5f, 4.0f, 3.5f, 2.0f};
-    const float x2[] = {3.0f, 2.5f, 2.5f, 1.0f};
-    const float y1[] = {4.0f, 3.0f, 3.5f, 3.0f};
-    const float y2[] = {2.0f, 2.5f, 1.0f, 1.5f};
-    const float expected[] = {2.5f, 1.58113883f, 2.692582404f, 1.802775638f};
-    float actual[4] = {0};
-
-    kernel(4, x1, x2, y1, y2, actual);
-    return check_distances("official example", 4, actual, expected);
-}
-
-static bool test_five_points(DistanceKernel kernel) {
-    /* Equal points, horizontal, vertical, and two diagonals with negative coordinates. */
-    const float x1[] = {-2, -3,  2, -4,  5};
-    const float x2[] = {-2,  4,  2, -1,  0};
-    const float y1[] = { 1,  2,  3, -6,  4};
-    const float y2[] = { 1,  2, -5, -2, -8};
-    const float expected[] = {0, 7, 8, 5, 13};
-    float actual[5] = {-1, -1, -1, -1, -1};
-
-    kernel(5, x1, x2, y1, y2, actual);
-    return check_distances("five points", 5, actual, expected);
-}
-
-static bool test_single_point(DistanceKernel kernel) {
-    /* Both coordinates of the first point share one read-only input. */
-    const float origin = 0.0f;
-    const float x2 = 3.0f;
-    const float y2 = 4.0f;
-    const float expected = 5.0f;
-    float guarded[] = {-1, -1, -1};
-
-    kernel(1, &origin, &x2, &origin, &y2, &guarded[1]);
-    if (guarded[0] != -1.0f || guarded[2] != -1.0f) {
-        fputs("single point: wrote outside the output range\n", stderr);
-        return false;
-    }
-    return check_distances("single point", 1, &guarded[1], &expected);
 }
 
 static bool run_distance_tests(const char *name, DistanceKernel kernel) {
-    kernel(0, NULL, NULL, NULL, NULL, NULL);
-    if (!test_official_example(kernel) || !test_five_points(kernel) || !test_single_point(kernel)) {
+    SampleVerificationResult result = verify_sample_distances(kernel);
+    if (!result.is_correct || result.official_example.checked_count != 4 ||
+        result.five_points.checked_count != 5 || result.single_point.checked_count != 1) {
         fprintf(stderr, "%s kernel tests failed.\n", name);
+        report_mismatch("official example", &result.official_example);
+        report_mismatch("five points", &result.five_points);
+        report_mismatch("single point", &result.single_point);
+        if (!result.output_guards_intact) {
+            fputs("single point: output guard check failed\n", stderr);
+        }
         return false;
     }
     printf("%s kernel tests passed (lengths 0, 1, 4 and 5).\n", name);
     return true;
+}
+
+/* Test double: a common error must fail even if both kernels would agree. */
+static void incorrect_kernel(
+    size_t count, const float *x1, const float *x2,
+    const float *y1, const float *y2, float *distances
+) {
+    calculate_distances_c(count, x1, x2, y1, y2, distances);
+    if (count == 4) {
+        distances[3] = 0.0f;
+    }
+}
+
+static bool test_sample_failures(void) {
+    SampleVerificationResult missing = verify_sample_distances(NULL);
+    SampleVerificationResult wrong = verify_sample_distances(incorrect_kernel);
+    return !missing.is_correct && missing.official_example.checked_count == 0 &&
+           !wrong.is_correct && wrong.official_example.mismatch_count == 1 &&
+           wrong.official_example.first_mismatch_index == 3 &&
+           wrong.five_points.is_correct && wrong.single_point.is_correct;
 }
 
 static bool test_vector_comparison(void) {
@@ -148,6 +126,10 @@ int main(void) {
     }
     puts("Vector comparison tests passed.");
 
+    if (!test_sample_failures()) {
+        fputs("Sample verification failure tests failed.\n", stderr);
+        return EXIT_FAILURE;
+    }
     bool passed = run_distance_tests("C", calculate_distances_c);
 #if defined(_M_X64) || defined(TEST_DISTANCE_ASM)
     if (!run_distance_tests("Assembly", calculate_distances_asm)) {

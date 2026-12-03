@@ -32,4 +32,26 @@ VerificationResult compare_distances(
     size_t vector_length, const float *expected, const float *actual
 );
 
+typedef void (*DistanceKernel)(
+    size_t vector_length, const float *x1, const float *x2,
+    const float *y1, const float *y2, float *distances
+);
+
+typedef struct {
+    bool is_correct;
+    bool output_guards_intact;
+    VerificationResult official_example;
+    VerificationResult five_points;
+    VerificationResult single_point;
+} SampleVerificationResult;
+
+/*
+ * Before timing, call once with calculate_distances_c and once with
+ * calculate_distances_asm. Each is checked against fixed reference answers.
+ * Mismatch indices are local to each case. Guards surround the single output.
+ * The zero-length call must return safely with null pointers.
+ * A null kernel fails with all checked counts zero.
+ */
+SampleVerificationResult verify_sample_distances(DistanceKernel kernel);
+
 #endif
