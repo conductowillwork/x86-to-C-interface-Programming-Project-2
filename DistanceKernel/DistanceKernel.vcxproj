@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <!-- T01 - Qinpei Lu. TODO Verify both x64 builds with MSVC and ml64 on Windows. -->
+    <ItemGroup Label="ProjectConfigurations">
+        <ProjectConfiguration Include="Debug|x64">
+            <Configuration>Debug</Configuration>
+            <Platform>x64</Platform>
+        </ProjectConfiguration>
+        <ProjectConfiguration Include="Release|x64">
+            <Configuration>Release</Configuration>
+            <Platform>x64</Platform>
+        </ProjectConfiguration>
+    </ItemGroup>
+    <PropertyGroup Label="Globals">
+        <ProjectGuid>{21D73376-E500-4D2B-AC48-D331D558AB33}</ProjectGuid>
+        <Keyword>Win32Proj</Keyword>
+        <RootNamespace>DistanceKernel</RootNamespace>
+        <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    </PropertyGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+    <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+        <ConfigurationType>Application</ConfigurationType>
+        <UseDebugLibraries>true</UseDebugLibraries>
+        <PlatformToolset>v143</PlatformToolset>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+        <ConfigurationType>Application</ConfigurationType>
+        <UseDebugLibraries>false</UseDebugLibraries>
+        <PlatformToolset>v143</PlatformToolset>
+    </PropertyGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+    <ImportGroup Label="ExtensionSettings">
+        <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
+    </ImportGroup>
+    <PropertyGroup>
+        <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
+        <IntDir>$(ProjectDir)$(Platform)\$(Configuration)\</IntDir>
+    </PropertyGroup>
+    <ItemDefinitionGroup>
+        <ClCompile>
+            <CompileAs>CompileAsC</CompileAs>
+            <LanguageStandard_C>stdc17</LanguageStandard_C>
+            <WarningLevel>Level4</WarningLevel>
+            <FloatingPointModel>Strict</FloatingPointModel>
+            <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+            <Optimization Condition="'$(Configuration)'=='Debug'">Disabled</Optimization>
+            <Optimization Condition="'$(Configuration)'=='Release'">MaxSpeed</Optimization>
+        </ClCompile>
+        <Link>
+            <SubSystem>Console</SubSystem>
+        </Link>
+    </ItemDefinitionGroup>
+    <ItemGroup>
+        <ClCompile Include="benchmark.c" />
+        <ClInclude Include="benchmark.h" />
+        <ClInclude Include="distance.h" />
+        <MASM Include="distance_asm.asm" />
+        <ClCompile Include="distance_c.c" />
+        <ClCompile Include="main.c" />
+        <ClCompile Include="output.c" />
+        <ClInclude Include="output.h" />
+        <ClCompile Include="vectors.c" />
+        <ClInclude Include="vectors.h" />
+        <ClCompile Include="verification.c" />
+        <ClInclude Include="verification.h" />
+    </ItemGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+    <ImportGroup Label="ExtensionTargets">
+        <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
+    </ImportGroup>
+</Project>

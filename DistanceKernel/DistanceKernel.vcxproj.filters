@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <ItemGroup>
+        <Filter Include="Source Files">
+            <UniqueIdentifier>{19B72385-F720-4698-B955-1A0F157F23A1}</UniqueIdentifier>
+            <Extensions>c;asm</Extensions>
+        </Filter>
+        <Filter Include="Header Files">
+            <UniqueIdentifier>{B550CB59-55F0-4DD6-BC63-30B25B95AE79}</UniqueIdentifier>
+            <Extensions>h</Extensions>
+        </Filter>
+    </ItemGroup>
+    <ItemGroup>
+        <ClCompile Include="benchmark.c">
+            <Filter>Source Files</Filter>
+        </ClCompile>
+        <ClInclude Include="benchmark.h">
+            <Filter>Header Files</Filter>
+        </ClInclude>
+        <ClInclude Include="distance.h">
+            <Filter>Header Files</Filter>
+        </ClInclude>
+        <MASM Include="distance_asm.asm">
+            <Filter>Source Files</Filter>
+        </MASM>
+        <ClCompile Include="distance_c.c">
+            <Filter>Source Files</Filter>
+        </ClCompile>
+        <ClCompile Include="main.c">
+            <Filter>Source Files</Filter>
+        </ClCompile>
+        <ClCompile Include="output.c">
+            <Filter>Source Files</Filter>
+        </ClCompile>
+        <ClInclude Include="output.h">
+            <Filter>Header Files</Filter>
+        </ClInclude>
+        <ClCompile Include="vectors.c">
+            <Filter>Source Files</Filter>
+        </ClCompile>
+        <ClInclude Include="vectors.h">
+            <Filter>Header Files</Filter>
+        </ClInclude>
+        <ClCompile Include="verification.c">
+            <Filter>Source Files</Filter>
+        </ClCompile>
+        <ClInclude Include="verification.h">
+            <Filter>Header Files</Filter>
+        </ClInclude>
+    </ItemGroup>
+</Project>

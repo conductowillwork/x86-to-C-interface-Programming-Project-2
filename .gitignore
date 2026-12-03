@@ -1,0 +1,33 @@
+# Visual Studio settings and caches
+.vs/
+.vscode/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+ipch/
+.cache/
+
+# Build products and generated inputs
+[Dd]ebug/
+[Rr]elease/
+x64/
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.idb
+*.pch
+*.tlog
+*.log
+generated_inputs/
+*.bin
+
+# Local files and secrets
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.key
+*.pem
+*.pfx
