@@ -6,11 +6,25 @@
 #include <stdlib.h>
 
 /*
- * Standalone C kernel tests. Build separately from the application's main.
- * TODO T04 - Thaeron Conducto: Run the same cases on the assembly kernel once linked.
+ * Build separately from the application's main. From the repository root in an
+ * x64 Native Tools Command Prompt, run:
+ *
+ *   ml64 /c DistanceKernel\distance_asm.asm
+ *   cl /std:c17 /W4 /O2 /fp:strict /IDistanceKernel tests\distance_tests.c ^
+ *       DistanceKernel\distance_c.c distance_asm.obj
+ *   distance_tests.exe
+ *
+ * MSVC x64 tests both kernels. Other builds can define TEST_DISTANCE_ASM
+ * when linking a compatible assembly implementation.
+ *
  * TODO T08 - Thaeron Conducto: Check that verification rejects late mismatches and
  * nonfinite values once the verification module is available.
  */
+
+typedef void (*DistanceKernel)(
+    size_t vector_length, const float *x1, const float *x2,
+    const float *y1, const float *y2, float *distances
+);
 
 static bool check_distances(
     const char *case_name, size_t count, const float *actual, const float *expected
@@ -26,7 +40,7 @@ static bool check_distances(
     return true;
 }
 
-static bool test_official_example(void) {
+static bool test_official_example(DistanceKernel kernel) {
     const float x1[] = {1.5f, 4.0f, 3.5f, 2.0f};
     const float x2[] = {3.0f, 2.5f, 2.5f, 1.0f};
     const float y1[] = {4.0f, 3.0f, 3.5f, 3.0f};
@@ -34,11 +48,11 @@ static bool test_official_example(void) {
     const float expected[] = {2.5f, 1.58113883f, 2.692582404f, 1.802775638f};
     float actual[4] = {0};
 
-    calculate_distances_c(4, x1, x2, y1, y2, actual);
+    kernel(4, x1, x2, y1, y2, actual);
     return check_distances("official example", 4, actual, expected);
 }
 
-static bool test_five_points(void) {
+static bool test_five_points(DistanceKernel kernel) {
     /* Equal points, horizontal, vertical, and two diagonals with negative coordinates. */
     const float x1[] = {-2, -3,  2, -4,  5};
     const float x2[] = {-2,  4,  2, -1,  0};
@@ -47,11 +61,11 @@ static bool test_five_points(void) {
     const float expected[] = {0, 7, 8, 5, 13};
     float actual[5] = {-1, -1, -1, -1, -1};
 
-    calculate_distances_c(5, x1, x2, y1, y2, actual);
+    kernel(5, x1, x2, y1, y2, actual);
     return check_distances("five points", 5, actual, expected);
 }
 
-static bool test_single_point(void) {
+static bool test_single_point(DistanceKernel kernel) {
     /* Both coordinates of the first point share one read-only input. */
     const float origin = 0.0f;
     const float x2 = 3.0f;
@@ -59,7 +73,7 @@ static bool test_single_point(void) {
     const float expected = 5.0f;
     float guarded[] = {-1, -1, -1};
 
-    calculate_distances_c(1, &origin, &x2, &origin, &y2, &guarded[1]);
+    kernel(1, &origin, &x2, &origin, &y2, &guarded[1]);
     if (guarded[0] != -1.0f || guarded[2] != -1.0f) {
         fputs("single point: wrote outside the output range\n", stderr);
         return false;
@@ -67,11 +81,24 @@ static bool test_single_point(void) {
     return check_distances("single point", 1, &guarded[1], &expected);
 }
 
-int main(void) {
-    calculate_distances_c(0, NULL, NULL, NULL, NULL, NULL);
-    if (!test_official_example() || !test_five_points() || !test_single_point()) {
-        return EXIT_FAILURE;
+static bool run_distance_tests(const char *name, DistanceKernel kernel) {
+    kernel(0, NULL, NULL, NULL, NULL, NULL);
+    if (!test_official_example(kernel) || !test_five_points(kernel) || !test_single_point(kernel)) {
+        fprintf(stderr, "%s kernel tests failed.\n", name);
+        return false;
     }
-    puts("C kernel tests passed (lengths 0, 1, 4 and 5).");
-    return EXIT_SUCCESS;
+    printf("%s kernel tests passed (lengths 0, 1, 4 and 5).\n", name);
+    return true;
+}
+
+int main(void) {
+    bool passed = run_distance_tests("C", calculate_distances_c);
+#if defined(_M_X64) || defined(TEST_DISTANCE_ASM)
+    if (!run_distance_tests("Assembly", calculate_distances_asm)) {
+        passed = false;
+    }
+#else
+    puts("Assembly kernel tests skipped (C-only build).");
+#endif
+    return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }
