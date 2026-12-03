@@ -1,7 +1,9 @@
 #include "distance.h"
+#include "verification.h"
 
 #include <math.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -11,14 +13,11 @@
  *
  *   ml64 /c DistanceKernel\distance_asm.asm
  *   cl /std:c17 /W4 /O2 /fp:strict /IDistanceKernel tests\distance_tests.c ^
- *       DistanceKernel\distance_c.c distance_asm.obj
+ *       DistanceKernel\distance_c.c DistanceKernel\verification.c distance_asm.obj
  *   distance_tests.exe
  *
  * MSVC x64 tests both kernels. Other builds can define TEST_DISTANCE_ASM
  * when linking a compatible assembly implementation.
- *
- * TODO T08 - Thaeron Conducto: Check that verification rejects late mismatches and
- * nonfinite values once the verification module is available.
  */
 
 typedef void (*DistanceKernel)(
@@ -29,15 +28,12 @@ typedef void (*DistanceKernel)(
 static bool check_distances(
     const char *case_name, size_t count, const float *actual, const float *expected
 ) {
-    for (size_t i = 0; i < count; ++i) {
-        const float tolerance = 1e-5f + 1e-6f * fabsf(expected[i]);
-        if (!isfinite(actual[i]) || fabsf(actual[i] - expected[i]) > tolerance) {
-            fprintf(stderr, "%s[%zu]: expected %.9g, got %.9g\n",
-                    case_name, i, expected[i], actual[i]);
-            return false;
-        }
+    VerificationResult result = compare_distances(count, expected, actual);
+    if (result.mismatch_count > 0) {
+        fprintf(stderr, "%s[%zu]: expected %.9g, got %.9g\n",
+                case_name, result.first_mismatch_index, result.first_expected, result.first_actual);
     }
-    return true;
+    return result.is_correct;
 }
 
 static bool test_official_example(DistanceKernel kernel) {
@@ -91,7 +87,67 @@ static bool run_distance_tests(const char *name, DistanceKernel kernel) {
     return true;
 }
 
+static bool test_vector_comparison(void) {
+    const float expected[12] = {0};
+    float actual[12] = {0};
+    VerificationResult result = compare_distances(12, expected, actual);
+    if (!result.is_correct || result.checked_count != 12 || result.mismatch_count != 0 ||
+        result.max_absolute_error != 0.0f) {
+        return false;
+    }
+
+    /* Both mismatches are beyond the ten values displayed by the application. */
+    actual[10] = 2.0f;
+    actual[11] = 7.0f;
+    result = compare_distances(12, expected, actual);
+    return !result.is_correct && result.checked_count == 12 && result.mismatch_count == 2 &&
+           result.first_mismatch_index == 10 && result.first_expected == 0.0f &&
+           result.first_actual == 2.0f && result.max_absolute_error == 7.0f;
+}
+
+static bool test_tolerance(void) {
+    const float expected[] = {0.0f, 1000.0f};
+    float actual[] = {1e-5f, 1000.0005f};
+    VerificationResult result = compare_distances(2, expected, actual);
+    if (!result.is_correct || result.max_absolute_error != actual[1] - expected[1]) {
+        return false;
+    }
+
+    actual[0] = nextafterf(1e-5f, INFINITY);
+    actual[1] = 1000.002f;
+    result = compare_distances(2, expected, actual);
+    return !result.is_correct && result.mismatch_count == 2;
+}
+
+static bool test_nonfinite_values(void) {
+    const float expected[] = {NAN, 1.0f, INFINITY, 2.0f, -INFINITY};
+    const float actual[] = {0.0f, NAN, INFINITY, -INFINITY, 3.0f};
+    VerificationResult result = compare_distances(5, expected, actual);
+    return !result.is_correct && result.checked_count == 5 && result.mismatch_count == 5 &&
+           result.first_mismatch_index == 0 && isnan(result.first_expected) &&
+           result.max_absolute_error == INFINITY;
+}
+
+static bool test_empty_and_invalid_vectors(void) {
+    const float value = 0.0f;
+    VerificationResult empty = compare_distances(0, NULL, NULL);
+    VerificationResult missing_reference = compare_distances(1, NULL, &value);
+    VerificationResult missing_output = compare_distances(1, &value, NULL);
+    VerificationResult oversized = compare_distances(SIZE_MAX, &value, &value);
+    return empty.is_correct && empty.checked_count == 0 &&
+           !missing_reference.is_correct && missing_reference.checked_count == 0 &&
+           !missing_output.is_correct && missing_output.checked_count == 0 &&
+           !oversized.is_correct && oversized.checked_count == 0;
+}
+
 int main(void) {
+    if (!test_vector_comparison() || !test_tolerance() ||
+        !test_nonfinite_values() || !test_empty_and_invalid_vectors()) {
+        fputs("Vector comparison tests failed.\n", stderr);
+        return EXIT_FAILURE;
+    }
+    puts("Vector comparison tests passed.");
+
     bool passed = run_distance_tests("C", calculate_distances_c);
 #if defined(_M_X64) || defined(TEST_DISTANCE_ASM)
     if (!run_distance_tests("Assembly", calculate_distances_asm)) {
