@@ -79,11 +79,39 @@ At n = 2^30 the six vectors take up 24 GiB. If the computer doesn't have that mu
 
 ## Building and running
 
-You need Visual Studio 2022 with the "Desktop development with C++" workload, which includes MASM.
+### Prerequisites
 
-1. Open `DistanceKernel.sln`.
-2. Set the configuration to Release and the platform to x64.
-3. Build the solution and run it with Ctrl+F5.
+- Windows x64
+- Visual Studio Build Tools 2022 with the **Desktop development with C++** workload
+- NASM for Windows, available with SASM
+- Visual Studio Code
+
+Open the repository folder in VS Code. In the integrated terminal, select **Command Prompt** and make sure you’re in the folder containing `DistanceKernel.sln`.
+
+Initialize the x64 build tools and set the NASM path. These commands use the default Build Tools and SASM installation paths. Adjust them if your installations are elsewhere.
+
+```cmd
+call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
+set "NasmPath=C:\Program Files (x86)\SASM\NASM\nasm.exe"
+"%NasmPath%" -v
+where msbuild
+```
+
+In the same terminal, rebuild the Release x64 solution.
+
+```cmd
+msbuild DistanceKernel.sln /t:Rebuild /p:Configuration=Release /p:Platform=x64 /v:minimal
+echo Build exit code = %ERRORLEVEL%
+```
+
+Once the build returns `0`, check available RAM and run the executable.
+
+```cmd
+.\x64\Release\DistanceKernel.exe
+echo Run exit code = %ERRORLEVEL%
+```
+
+The program checks both kernels against known answers, then prints the first ten distances, full-vector correctness results, and average times over 30 runs per kernel. The largest case, `2^30`, needs 24 GiB for the six vectors. The program falls back to `2^29` (12 GiB) or `2^28` (6 GiB) when available memory is lower. If none of those sizes fits, it reports that the largest case was skipped and exits with an error.
 
 ## Files
 
