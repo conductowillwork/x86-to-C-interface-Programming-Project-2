@@ -55,10 +55,7 @@
         <ClInclude Include="benchmark.h" />
         <ClInclude Include="distance.h" />
         <MASM Include="distance_asm.asm" />
-        <ClCompile Include="distance_c.c">
-            <!-- Release writes $(IntDir)distance_c.cod for inspecting the scalar C loop. -->
-            <AssemblerOutput Condition="'$(Configuration)'=='Release'">AssemblyAndSourceCode</AssemblerOutput>
-        </ClCompile>
+        <ClCompile Include="distance_c.c" />
         <ClCompile Include="main.c" />
         <ClCompile Include="output.c" />
         <ClInclude Include="output.h" />

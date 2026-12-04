@@ -5,89 +5,76 @@
 #include "verification.h"
 
 #include <stdbool.h>
-#include <stdint.h>
 #include <stdlib.h>
 
-#define INPUT_SEED 42u
+/* Runs the specification's example (n = 4) through both kernels and shows Z. */
+static void run_official_example(void) {
+    const float x1[4] = {1.5f, 4.0f, 3.5f, 2.0f};
+    const float x2[4] = {3.0f, 2.5f, 2.5f, 1.0f};
+    const float y1[4] = {4.0f, 3.0f, 3.5f, 3.0f};
+    const float y2[4] = {2.0f, 2.5f, 1.0f, 1.5f};
+    const double expected_z[4] = {2.5, 1.58113883, 2.692582404, 1.802775638};
+    float c_z[4];
+    float asm_z[4];
 
-/* Official sizes 2^20, 2^24 and 2^30. Only the largest may be reduced, never below 2^25. */
-static const unsigned TARGET_EXPONENTS[] = {20, 24, 30};
-#define TARGET_SIZE_COUNT (sizeof(TARGET_EXPONENTS) / sizeof(TARGET_EXPONENTS[0]))
-#define LOWEST_REDUCED_EXPONENT 25u
-
-/* Returns the largest exponent from the target downward whose vectors fit, or 0. */
-static unsigned choose_tested_exponent(unsigned target_exponent, bool allows_reduction) {
-    const unsigned lowest_exponent = allows_reduction ? LOWEST_REDUCED_EXPONENT : target_exponent;
-    for (unsigned exponent = target_exponent; exponent >= lowest_exponent; --exponent) {
-        if (check_vector_memory((size_t)1 << exponent).is_sufficient) {
-            return exponent;
-        }
-    }
-    return 0;
+    calculate_distances_c(4, x1, x2, y1, y2, c_z);
+    calculate_distances_asm(4, x1, x2, y1, y2, asm_z);
+    print_official_example(expected_z, c_z, asm_z, 4);
 }
 
-/* Sets up one size, times both kernels, compares every output and reports it. */
-static SizeReport run_size(unsigned target_exponent, bool allows_reduction) {
-    SizeReport report = {0};
-    report.target_exponent = target_exponent;
-    report.target_memory = check_vector_memory((size_t)1 << target_exponent);
-    report.tested_exponent = choose_tested_exponent(target_exponent, allows_reduction);
-    if (report.tested_exponent == 0) {
-        report.failure_reason = "not enough available memory";
-        print_size_skipped(&report);
-        return report;
+/* Uses 2^30 if its vectors fit in free memory, otherwise 2^29, otherwise 2^28. */
+static unsigned choose_largest_exponent(void) {
+    const unsigned long long available_bytes = query_available_memory();
+    unsigned exponent = 30;
+    while (exponent > 28 && calculate_vectors_bytes((size_t)1 << exponent) > available_bytes) {
+        --exponent;
     }
-    print_size_heading(&report);
+    if (exponent < 30) {
+        print_size_reduction(exponent, calculate_vectors_bytes((size_t)1 << 30), available_bytes);
+    }
+    return exponent;
+}
 
+/* Times both kernels on the same random vectors of length 2^exponent and checks the result. */
+static bool run_vector_size(unsigned exponent) {
+    const size_t vector_length = (size_t)1 << exponent;
     DistanceVectors vectors;
-    if (!allocate_vectors(&vectors, (size_t)1 << report.tested_exponent)) {
-        report.failure_reason = "vector allocation failed";
-        print_size_failure("Could not allocate the six vectors for this size.");
-        return report;
+
+    print_size_heading(exponent, vector_length);
+    if (!allocate_vectors(&vectors, vector_length)) {
+        print_error("Not enough memory for this vector size.");
+        return false;
     }
+    initialize_vectors(&vectors);
 
-    print_progress("Initializing input vectors");
-    initialize_vectors(&vectors, INPUT_SEED);
+    const double c_time_ms =
+        measure_average_time_ms(calculate_distances_c, &vectors, vectors.c_distances);
+    const double asm_time_ms =
+        measure_average_time_ms(calculate_distances_asm, &vectors, vectors.asm_distances);
 
-    print_progress("Running warm-ups and timed runs");
-    if (!benchmark_kernels(&vectors, &report.benchmark)) {
-        report.failure_reason = "timing failed";
-        print_size_failure("The kernels could not be timed.");
-        free_vectors(&vectors);
-        return report;
-    }
+    /* The C output is the answer key for every element of the x86-64 output. */
+    const VerificationResult comparison =
+        compare_distances(vector_length, vectors.c_distances, vectors.asm_distances);
 
-    /* Each output buffer holds its kernel's last result. Every element is compared. */
-    report.comparison = compare_distances(
-        vectors.vector_length, vectors.c_distances, vectors.asm_distances);
-    report.is_complete = true;
+    print_first_ten(vectors.c_distances, vectors.asm_distances, vector_length);
+    print_correctness(&comparison);
+    print_average_times(c_time_ms, asm_time_ms, BENCHMARK_RUNS);
 
-    print_distances(vectors.c_distances, vectors.asm_distances, vectors.vector_length);
-    print_comparison(&report.comparison);
-    print_benchmark_results(&report.benchmark);
     free_vectors(&vectors);
-    return report;
+    return comparison.is_correct;
 }
 
 int main(void) {
-    print_program_settings(INPUT_SEED);
+    run_official_example();
 
-    const SampleVerificationResult c_samples = verify_sample_distances(calculate_distances_c);
-    const SampleVerificationResult asm_samples = verify_sample_distances(calculate_distances_asm);
-    print_sample_verification(&c_samples, &asm_samples);
-    if (!c_samples.is_correct || !asm_samples.is_correct) {
-        print_size_failure("A sample check failed, so no benchmarks were run.");
-        return EXIT_FAILURE;
-    }
+    const SampleVerificationResult c_check = verify_sample_distances(calculate_distances_c);
+    const SampleVerificationResult asm_check = verify_sample_distances(calculate_distances_asm);
+    print_known_answer_checks(&c_check, &asm_check);
 
-    SizeReport reports[TARGET_SIZE_COUNT];
-    bool all_passed = true;
-    for (size_t i = 0; i < TARGET_SIZE_COUNT; ++i) {
-        reports[i] = run_size(TARGET_EXPONENTS[i], i == TARGET_SIZE_COUNT - 1);
-        all_passed = all_passed && reports[i].is_complete && reports[i].comparison.is_correct;
-    }
+    bool all_correct = c_check.is_correct && asm_check.is_correct;
+    all_correct = run_vector_size(20) && all_correct;
+    all_correct = run_vector_size(24) && all_correct;
+    all_correct = run_vector_size(choose_largest_exponent()) && all_correct;
 
-    print_summary(reports, TARGET_SIZE_COUNT, INPUT_SEED, c_samples.is_correct,
-                  asm_samples.is_correct);
-    return all_passed ? EXIT_SUCCESS : EXIT_FAILURE;
+    return all_correct ? EXIT_SUCCESS : EXIT_FAILURE;
 }

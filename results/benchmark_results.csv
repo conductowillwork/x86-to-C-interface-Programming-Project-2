@@ -1,1 +1,1 @@
-vector_length,seed,warmups_per_kernel,runs_per_kernel,c_mean_ms,c_min_ms,c_max_ms,c_stddev_ms,asm_mean_ms,asm_min_ms,asm_max_ms,asm_stddev_ms,speedup,time_reduction_pct,c_sample_status,asm_sample_status,compared_count,mismatch_count,comparison_status,fallback_reason
+n,c_average_ms,asm_average_ms,asm_correct
