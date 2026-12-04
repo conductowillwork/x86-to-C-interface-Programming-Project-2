@@ -101,14 +101,12 @@ In the same terminal, rebuild the Release x64 solution.
 
 ```cmd
 msbuild DistanceKernel.sln /t:Rebuild /p:Configuration=Release /p:Platform=x64 /v:minimal
-echo Build exit code = %ERRORLEVEL%
 ```
 
 Once the build returns `0`, check available RAM and run the executable.
 
 ```cmd
 .\x64\Release\DistanceKernel.exe
-echo Run exit code = %ERRORLEVEL%
 ```
 
 The program checks both kernels against known answers, then prints the first ten distances, full-vector correctness results, and average times over 30 runs per kernel. The largest case, `2^30`, needs 24 GiB for the six vectors. The program falls back to `2^29` (12 GiB) or `2^28` (6 GiB) when available memory is lower. If none of those sizes fits, it reports that the largest case was skipped and exits with an error.
