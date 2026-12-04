@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-    <!-- T01 - Qinpei Lu. TODO Verify both x64 builds with MSVC and ml64 on Windows. -->
     <ItemGroup Label="ProjectConfigurations">
         <ProjectConfiguration Include="Debug|x64">
             <Configuration>Debug</Configuration>
@@ -30,11 +29,12 @@
     </PropertyGroup>
     <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
     <ImportGroup Label="ExtensionSettings">
-        <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
     </ImportGroup>
     <PropertyGroup>
         <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
         <IntDir>$(ProjectDir)$(Platform)\$(Configuration)\</IntDir>
+        <!-- NASM that comes with SASM. Change this if SASM is installed somewhere else. -->
+        <NasmPath Condition="'$(NasmPath)'==''">C:\Program Files (x86)\SASM\NASM\nasm.exe</NasmPath>
     </PropertyGroup>
     <ItemDefinitionGroup>
         <ClCompile>
@@ -54,7 +54,11 @@
         <ClCompile Include="benchmark.c" />
         <ClInclude Include="benchmark.h" />
         <ClInclude Include="distance.h" />
-        <MASM Include="distance_asm.asm" />
+        <CustomBuild Include="distance_asm.asm">
+            <Command>"$(NasmPath)" -f win64 "%(FullPath)" -o "$(IntDir)%(Filename).obj"</Command>
+            <Outputs>$(IntDir)%(Filename).obj</Outputs>
+            <Message>Assembling %(Filename)%(Extension) with NASM</Message>
+        </CustomBuild>
         <ClCompile Include="distance_c.c" />
         <ClCompile Include="main.c" />
         <ClCompile Include="output.c" />
@@ -66,6 +70,5 @@
     </ItemGroup>
     <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
     <ImportGroup Label="ExtensionTargets">
-        <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
     </ImportGroup>
 </Project>

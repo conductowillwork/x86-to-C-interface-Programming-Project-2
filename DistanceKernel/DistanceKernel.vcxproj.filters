@@ -20,9 +20,9 @@
         <ClInclude Include="distance.h">
             <Filter>Header Files</Filter>
         </ClInclude>
-        <MASM Include="distance_asm.asm">
+        <CustomBuild Include="distance_asm.asm">
             <Filter>Source Files</Filter>
-        </MASM>
+        </CustomBuild>
         <ClCompile Include="distance_c.c">
             <Filter>Source Files</Filter>
         </ClCompile>

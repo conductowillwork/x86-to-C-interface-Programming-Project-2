@@ -11,7 +11,8 @@
  * Build separately from the application's main. From the repository root in an
  * x64 Native Tools Command Prompt, run:
  *
- *   ml64 /c DistanceKernel\distance_asm.asm
+ *   "C:\Program Files (x86)\SASM\NASM\nasm.exe" -f win64 ^
+ *       DistanceKernel\distance_asm.asm -o distance_asm.obj
  *   cl /std:c17 /W4 /O2 /fp:strict /IDistanceKernel tests\distance_tests.c ^
  *       DistanceKernel\distance_c.c DistanceKernel\verification.c distance_asm.obj
  *   distance_tests.exe

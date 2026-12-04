@@ -30,7 +30,7 @@ Using the example from the specs:
 
 ## x86-64 kernel
 
-`calculate_distances_asm` in `DistanceKernel/distance_asm.asm` is written in MASM and follows the Windows x64 calling convention. The first four arguments come in through registers. Y2 and Z are the 5th and 6th arguments, so they are read from the stack, past the return address and the 32-byte shadow space.
+`calculate_distances_asm` in `DistanceKernel/distance_asm.asm` is written in NASM syntax (the assembler that comes with SASM) and follows the Windows x64 calling convention. The first four arguments come in through registers. Y2 and Z are the 5th and 6th arguments, so they are read from the stack, past the return address and the 32-byte shadow space.
 
 | Argument | Where it is |
 | --- | --- |
@@ -44,15 +44,15 @@ Using the example from the specs:
 The calculation uses scalar SIMD floating-point instructions on xmm0 and xmm1. This is the loop body for one element:
 
 ```asm
-movss  xmm0, dword ptr [r8 + rax*4]    ; X2[i]
-subss  xmm0, dword ptr [rdx + rax*4]   ; dx = X2[i] - X1[i]
-movss  xmm1, dword ptr [r10 + rax*4]   ; Y2[i]
-subss  xmm1, dword ptr [r9 + rax*4]    ; dy = Y2[i] - Y1[i]
-mulss  xmm0, xmm0                      ; dx^2
-mulss  xmm1, xmm1                      ; dy^2
-addss  xmm0, xmm1                      ; dx^2 + dy^2
-sqrtss xmm0, xmm0                      ; square root
-movss  dword ptr [r11 + rax*4], xmm0   ; store Z[i]
+movss  xmm0, dword [r8 + rax*4]    ; X2[i]
+subss  xmm0, dword [rdx + rax*4]   ; dx = X2[i] - X1[i]
+movss  xmm1, dword [r10 + rax*4]   ; Y2[i]
+subss  xmm1, dword [r9 + rax*4]    ; dy = Y2[i] - Y1[i]
+mulss  xmm0, xmm0                  ; dx^2
+mulss  xmm1, xmm1                  ; dy^2
+addss  xmm0, xmm1                  ; dx^2 + dy^2
+sqrtss xmm0, xmm0                  ; square root
+movss  dword [r11 + rax*4], xmm0   ; store Z[i]
 ```
 
 rax holds the index i. Each float is 4 bytes, so element i is at the base address plus rax*4. If n is 0, the function returns without touching any of the vectors.
@@ -76,7 +76,10 @@ At n = 2^30 the six vectors take up 24 GiB. If the computer doesn't have that mu
 
 ## Building and running
 
-You need Visual Studio 2022 with the "Desktop development with C++" workload, which includes MASM.
+You need:
+
+- Visual Studio 2022 with the "Desktop development with C++" workload
+- SASM, installed in its default folder. The project assembles `distance_asm.asm` with the NASM that comes with it, `C:\Program Files (x86)\SASM\NASM\nasm.exe`. If SASM is somewhere else, change `NasmPath` in `DistanceKernel/DistanceKernel.vcxproj`.
 
 1. Open `DistanceKernel.sln`.
 2. Set the configuration to Release and the platform to x64.
