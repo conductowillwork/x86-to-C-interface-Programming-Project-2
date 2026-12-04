@@ -10,6 +10,7 @@ T14 · Thaeron Conducto and Qinpei Lu · Pending integration and submission evid
 - [ ] Confirm identical inputs, safe allocation, overflow handling and cleanup on failure.
 - [ ] Check both kernels against the official four-point example and deterministic cases.
 - [ ] Reject nonfinite values and report mismatches across every output element.
+- [ ] Build and pass `distance_tests`, `vectors_tests` and `benchmark_tests` on Windows x64.
 
 ## Measurements
 

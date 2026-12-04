@@ -1,12 +1,21 @@
 # Performance analysis
 
-T10 and T11 · Qinpei Lu · Pending an integrated build and successful correctness checks.
+T10 and T11 · Qinpei Lu · Pending an integrated Windows build and successful correctness checks.
+
+## Recording a run
+
+1. Build **Release | x64** from a clean checkout and close other heavy programs.
+2. Run `x64\Release\DistanceKernel.exe` and keep the complete output for the screenshots.
+3. Use results only if the overall status is PASS. Copy the printed CSV rows into
+   [benchmark_results.csv](benchmark_results.csv) below its header.
+4. Record the run conditions below and copy the means and ratios into the README table.
 
 ## Run conditions
 
-Record the CPU, available RAM, OS, MSVC and MASM versions, effective flags,
-generated-code inspection, timer, seed, warm-ups and measured runs. Explain
-any reduction in the largest vector size.
+Record the CPU, installed and available RAM, Windows version, Visual Studio, MSVC and
+MASM versions, and the effective flags (C17, `/W4`, `/fp:strict`, `/O2`). Also record the
+instructions seen in `distance_c.cod`, the timer, the seed, the warm-ups and the measured
+runs. If the program reduced the largest size, copy its stated reason.
 
 ## Observations
 
