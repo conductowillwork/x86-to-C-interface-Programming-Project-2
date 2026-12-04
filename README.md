@@ -32,8 +32,9 @@ Z[i] = sqrt((X2[i] - X1[i])^2 + (Y2[i] - Y1[i])^2)
   5. Checks every x86-64 output element against the C output (the answer key) and prints
      whether the x86-64 output is correct.
 
-The six vectors need 24 GiB at 2^30. If that much memory is not free, the program uses
-2^29 or 2^28 instead and prints the reason.
+The six vectors need 24 GiB at 2^30. If that much memory is not free, the program tries
+2^29 (12 GiB), then 2^28 (6 GiB), and reports the fallback. If even 2^28 does not fit,
+the program reports that the largest case was skipped and exits with an error.
 
 ## Build and run
 

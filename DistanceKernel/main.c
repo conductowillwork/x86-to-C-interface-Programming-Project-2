@@ -22,11 +22,15 @@ static void run_official_example(void) {
     print_official_example(expected_z, c_z, asm_z, 4);
 }
 
-/* Uses 2^30 if its vectors fit in free memory, otherwise 2^29, otherwise 2^28. */
+/* Returns the largest supported exponent that fits, or zero if none fits. */
 static unsigned choose_largest_exponent(void) {
     const unsigned long long available_bytes = query_available_memory();
     unsigned exponent = 30;
-    while (exponent > 28 && calculate_vectors_bytes((size_t)1 << exponent) > available_bytes) {
+    while (calculate_vectors_bytes((size_t)1 << exponent) > available_bytes) {
+        if (exponent == 28) {
+            print_error("Largest case skipped: n = 2^28 requires 6 GiB of free memory.");
+            return 0;
+        }
         --exponent;
     }
     if (exponent < 30) {
@@ -74,7 +78,11 @@ int main(void) {
     bool all_correct = c_check.is_correct && asm_check.is_correct;
     all_correct = run_vector_size(20) && all_correct;
     all_correct = run_vector_size(24) && all_correct;
-    all_correct = run_vector_size(choose_largest_exponent()) && all_correct;
+    const unsigned largest_exponent = choose_largest_exponent();
+    if (largest_exponent == 0) {
+        return EXIT_FAILURE;
+    }
+    all_correct = run_vector_size(largest_exponent) && all_correct;
 
     return all_correct ? EXIT_SUCCESS : EXIT_FAILURE;
 }
